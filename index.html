@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>農場打卡系統 Demo</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; background: #f4f4f4; }
+        #reader { width: 100%; max-width: 500px; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .result-card { margin-top: 20px; padding: 15px; background: white; border-radius: 8px; width: 100%; max-width: 500px; display: none; }
+        button { padding: 12px 24px; font-size: 16px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 5px; margin-top: 10px; }
+        .status-badge { padding: 5px 10px; border-radius: 4px; font-weight: bold; }
+        .in { background: #d4edda; color: #155724; }
+        .out { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+
+    <h2>🚜 農場打卡 Demo</h2>
+    
+    <div id="reader"></div>
+
+    <div id="result-card" class="result-card">
+        <h3>打卡成功！</h3>
+        <p>員工 ID: <span id="res-id">---</span></p>
+        <p>位置: <span id="res-loc">---</span></p>
+        <p>時間: <span id="res-time">---</span></p>
+        <p>狀態: <span id="res-status" class="status-badge">---</span></p>
+        <button onclick="restartScanner()">重新掃描</button>
+    </div>
+
+    <script>
+        const html5QrCode = new Html5Qrcode("reader");
+        const qrConfig = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+        // 啟動掃描器
+        function startScanner() {
+            html5QrCode.start(
+                { facingMode: "environment" }, // 優先使用後鏡頭
+                qrConfig,
+                (decodedText, decodedResult) => {
+                    // 掃描成功後的邏輯
+                    handleScanSuccess(decodedText);
+                },
+                (errorMessage) => {
+                    // 掃描中 (可忽略錯誤訊息以減少 log)
+                }
+            ).catch((err) => {
+                console.error("無法啟動掃描器:", err);
+                alert("請確認已開啟相機權限且使用 HTTPS 連線");
+            });
+        }
+
+        async function handleScanSuccess(data) {
+            // 停止掃描，避免重複讀取
+            await html5QrCode.stop();
+            
+            // 模擬解析 QR Code 內容 (假設格式為 "LOCATION_ID")
+            const location = data; 
+            const now = new Date();
+
+            // 這裡未來可以串接您的 API
+            document.getElementById("res-id").innerText = "Current User (ID: 101)";
+            document.getElementById("res-loc").innerText = location;
+            document.getElementById("res-time").innerText = now.toLocaleString();
+            
+            // 模擬上下班邏輯判斷 (實務上應由後端回傳)
+            const statusLabel = document.getElementById("res-status");
+            statusLabel.innerText = "已連線至後端 - 紀錄完成";
+            statusLabel.className = "status-badge in";
+
+            document.getElementById("reader").style.display = "none";
+            document.getElementById("result-card").style.display = "block";
+
+            // 震動回饋 (如果手機支援)
+            if (navigator.vibrate) navigator.vibrate(200);
+        }
+
+        function restartScanner() {
+            document.getElementById("reader").style.display = "block";
+            document.getElementById("result-card").style.display = "none";
+            startScanner();
+        }
+
+        // 頁面載入後自動啟動
+        window.onload = startScanner;
+    </script>
+</body>
+</html>
